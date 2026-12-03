@@ -10,3 +10,4 @@ demo/
 scripts/
 data/
 
+*.log

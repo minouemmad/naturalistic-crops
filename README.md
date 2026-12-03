@@ -1,12 +1,50 @@
-## Crafting Better Contrastive Views for Siamese Representation Learning (CVPR 2022 Oral)
+# Naturalistic Crops: where do self-supervised models look in driving scenes?
 
-<img src="figs/motivation.png"> 
+Random crops, the usual way to build views for self-supervised learning, assume one centered object. Driving scenes contain many small ones. This project explores which regions of [BDD100K](https://www.vis.xyz/bdd100k/) images could guide better crops, using network activations and monocular depth.
 
-**2022-03-29**: The paper was selected as a **CVPR 2022 Oral** paper!
+It builds on [ContrastiveCrop](https://github.com/xyupeng/ContrastiveCrop) (Peng et al., CVPR 2022), which localizes crops from activation heatmaps.
 
-**2022-03-03**: The paper was accepted by **CVPR 2022**!
+## Added in this work
 
-This is the official PyTorch implementation of the [ContrastiveCrop paper](https://arxiv.org/abs/2202.03278):
+- **Heatmap comparison:** a dilated ResNet-50 with DINO weights trained on BDD100K, next to a standard ResNet-50 with ImageNet weights ([`heatmaps/`](bdd100k_analysis/heatmaps))
+- **Region refinement:** a bounding region around strong DINO activations ([`refinement/`](bdd100k_analysis/refinement))
+- **Depth cues (exploratory):** depth discontinuities from [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) as a second signal, and a first attempt at combining them with heatmaps ([`depth/`](bdd100k_analysis/depth))
+
+## Examples
+
+| DINO (BDD100K) | ImageNet |
+|---|---|
+| ![DINO heatmap](bdd100k_analysis/results/heatmaps/001b428f-059bac33_DINO.jpg) | ![ImageNet heatmap](bdd100k_analysis/results/heatmaps/001b428f-059bac33_ImageNet.jpg) |
+
+| Depth map | Depth discontinuities |
+|---|---|
+| ![Depth map](bdd100k_analysis/results/depth/06e13d56-00000000_depth.png) | ![Depth shifts](bdd100k_analysis/results/depth/06e13d56-00000000_shift.png) |
+
+The "overlap score" printed on the heatmap figures is a preliminary diagnostic, not a validated metric.
+
+## Repository layout
+
+```
+bdd100k_analysis/   analysis added in this repo
+  heatmaps/         DINO vs. ImageNet visualizations
+  refinement/       activation-based region refinement
+  depth/            depth maps, discontinuities, heatmap combination
+  results/          example outputs
+contrastivecrop/    original ContrastiveCrop code by its authors (see its README)
+```
+
+## Running
+
+The scripts were written for an HPC cluster with SLURM. Dataset, checkpoint and container paths are hard-coded, so edit them first. The DINO BDD100K checkpoint is not included.
+
+- Heatmaps: from `bdd100k_analysis/heatmaps/`, run `python main.py`
+- Refinement: from `bdd100k_analysis/refinement/`, run `python visualize_dilated_BDD100k.py`
+- Depth: copy the scripts from `bdd100k_analysis/depth/` into a [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) checkout, add the ViT-L checkpoint under `checkpoints/`, then run `python depth_shifts.py` or `python depth_heatmap.py`
+
+## Credits
+
+The code in `contrastivecrop/` is from [xyupeng/ContrastiveCrop](https://github.com/xyupeng/ContrastiveCrop), released under the [MIT License](LICENSE), with minor changes.
+
 ```
 @article{peng2022crafting,
   title={Crafting Better Contrastive Views for Siamese Representation Learning},
@@ -15,66 +53,3 @@ This is the official PyTorch implementation of the [ContrastiveCrop paper](https
   year={2022}
 }
 ```
-This repo includes PyTorch implementation of **SimCLR**, **MoCo**, **BYOL** and **SimSiam**, as well as their DDP training code.
-## Preparation
-1. Create a python enviroment with `pytorch >= 1.8.1`.
-2. `pip install -r requirements.txt`
-
-
-## Datasets
-Please download and organize the datasets in this structure:
-```
-ContrastiveCrop
-├── data/
-    ├── ImageNet/
-    │   ├── train/ 
-    │   ├── val/
-    ├── cifar-10-batches-py/
-    ├── cifar-100-python/
-    ├── stl10_binary/
-    ├── tiny-imagenet-200/
-    │   ├── train/
-    │   ├── val/
-```
-Use this [script](https://gist.github.com/moskomule/2e6a9a463f50447beca4e64ab4699ac4) to prepare tiny-imagenet-200.
-
-## Pre-train
-```
-# MoCo, CIFAR-10, CCrop
-python DDP_moco_ccrop.py configs/small/cifar10/moco_ccrop.py
-
-# SimSiam, CIFAR-100, CCrop
-python DDP_simsiam_ccrop.py configs/small/cifar100/simsiam_ccrop.py
-
-# MoCo V2, IN-200, CCrop
-python DDP_moco_ccrop.py configs/IN200/mocov2_ccrop.py
-
-# MoCo V2, IN-1K, CCrop
-python DDP_moco_ccrop.py configs/IN1K/mocov2_ccrop.py
-```
-We also recommend trying an even simpler version of ContrastiveCrop, named **SimCCrop**, 
-that simply fixes a box at the center of the image with half height & width of that image.
-**SimCCrop** even does not require localization and thus adds **NO** extra training overhead.
-It should work well on almost 'object-centric' datasets.
-```
-# MoCo, SimCCrop
-python DDP_moco_ccrop.py configs/small/cifar10/moco_simccrop.py
-python DDP_moco_ccrop.py configs/small/cifar100/moco_simccrop.py
-```
-
-## Linear Evaluation
-```
-# CIFAR-10
-python DDP_linear.py configs/linear/cifar10_res18.py --load ./checkpoints/small/cifar10/moco_ccrop/last.pth
-
-# CIFAR-100
-python DDP_linear.py configs/linear/cifar100_res18.py --load ./checkpoints/small/cifar100/simsiam_ccrop/last.pth
-
-# IN-200 
-python DDP_linear.py configs/linear/IN200_res50.py --load ./checkpoints/IN200/mocov2_ccrop/last.pth
-
-# IN-1K
-python DDP_linear.py configs/linear/IN1K_res50.py --load ./checkpoints/IN1K/mocov2_ccrop/last.pth
-```
-
-More models and datasets coming soon.
