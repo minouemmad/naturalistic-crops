@@ -1,5 +1,4 @@
-# Naturalistic Crops: where do self-supervised models look in driving scenes?
-
+# Naturalistic Crops
 Random crops, the usual way to build views for self-supervised learning, assume one centered object. Driving scenes contain many small ones. This project explores which regions of [BDD100K](https://www.vis.xyz/bdd100k/) images could guide better crops, using network activations and monocular depth.
 
 It builds on [ContrastiveCrop](https://github.com/xyupeng/ContrastiveCrop) (Peng et al., CVPR 2022), which localizes crops from activation heatmaps.
@@ -19,8 +18,6 @@ It builds on [ContrastiveCrop](https://github.com/xyupeng/ContrastiveCrop) (Peng
 | Depth map | Depth discontinuities |
 |---|---|
 | ![Depth map](bdd100k_analysis/results/depth/06e13d56-00000000_depth.png) | ![Depth shifts](bdd100k_analysis/results/depth/06e13d56-00000000_shift.png) |
-
-The "overlap score" printed on the heatmap figures is a preliminary diagnostic, not a validated metric.
 
 ## Repository layout
 
